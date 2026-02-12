@@ -1,0 +1,159 @@
+{%load static%}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Orders Overview - Boltworld Admin</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Syne:wght@600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{%static "boltworld_core/orders.css"%}">
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <div class="header-top">
+                <a href="{% url 'homepage' %}" class="back-btn">
+                    <span>←</span> Back to Dashboard
+                </a>
+                <div class="header-actions">
+                    <button class="header-btn secondary">
+                        <span>↓</span> Export
+                    </button>
+                    <button class="header-btn">
+                        <span>+</span> New Order
+                    </button>
+                </div>
+            </div>
+            <h1>Orders Overview</h1>
+            <p class="subtitle">Manage and track all your warehouse orders in one place</p>
+        </div>
+
+        <!-- Statistics Cards -->
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-label">Total Orders</div>
+                <div class="stat-value">{{ total_orders|default:"0" }}</div>
+                <div class="stat-change">
+                    <span>↑</span> 12% from last week
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Total Items</div>
+                <div class="stat-value">{{ total_items|default:"0" }}</div>
+                <div class="stat-change">
+                    <span>↑</span> 8% from last week
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Total Revenue</div>
+                <div class="stat-value">${{ total_revenue|default:"0.00" }}</div>
+                <div class="stat-change">
+                    <span>↑</span> 15% from last week
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Avg Order Value</div>
+                <div class="stat-value">${{ avg_order_value|default:"0.00" }}</div>
+                <div class="stat-change">
+                    <span>↑</span> 5% from last week
+                </div>
+            </div>
+        </div>
+
+        <!-- Orders Table -->
+        <div class="table-container">
+            <div class="table-header">
+                <h2 class="table-title">All Orders</h2>
+                <div class="table-filters">
+                    <div class="search-box">
+                        <span class="search-icon">🔍</span>
+                        <input type="text" class="search-input" placeholder="Search orders..." id="searchInput">
+                    </div>
+                    <button class="filter-btn">
+                        <span>⚙</span> Filters
+                    </button>
+                </div>
+            </div>
+
+            {% if orders %}
+            <table class="orders-table">
+                <thead>
+                    <tr>
+                        <th>Order Number</th>
+                        <th>Customer</th>
+                        <th>Total Items</th>
+                        <th>Price</th>
+                        <th>Status</th>
+                        <th>Date</th>
+                        <th>Time</th>
+                    </tr>
+                </thead>
+                <tbody id="ordersTableBody">
+                    {% for order in orders %}
+                    <tr style="animation-delay: {{ forloop.counter0|add:"0" }}00ms;">
+                        <td>
+                            <div class="order-id">ID: {{ order.id }}</div>
+                        </td>
+                        <td>{{ order.customer|default:"N/A" }}</td>
+                        <td>
+                            <span class="items-badge">{{ order.total_items }} items</span>
+                        </td>
+                        <td>
+                            <span class="price">{{ order.price }}</span>
+                        </td>
+                        <td>
+                            <span class="status-badge {{ order.status|lower }}">
+                                <span class="status-dot"></span>
+                                {{ order.status }}
+                            </span>
+                        </td>
+                        <td>{{ order.date }}</td>
+                        <td>{{ order.time }}</td>
+                        {% if order.duplicate %}
+                        <td>Already Exists</td>
+                        {% endif %}
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% else %}
+            <div class="empty-state">
+                <div class="empty-icon">📦</div>
+                <div class="empty-text">No orders found</div>
+                <p>Start by uploading a PDF or creating a new order</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <script>
+        // Search functionality
+        const searchInput = document.getElementById('searchInput');
+        const tableBody = document.getElementById('ordersTableBody');
+
+        if (searchInput && tableBody) {
+            searchInput.addEventListener('input', function(e) {
+                const searchTerm = e.target.value.toLowerCase();
+                const rows = tableBody.getElementsByTagName('tr');
+
+                Array.from(rows).forEach(row => {
+                    const text = row.textContent.toLowerCase();
+                    row.style.display = text.includes(searchTerm) ? '' : 'none';
+                });
+            });
+        }
+
+        // Add staggered animation to rows
+        document.addEventListener('DOMContentLoaded', function() {
+            const rows = document.querySelectorAll('.orders-table tbody tr');
+            rows.forEach((row, index) => {
+                row.style.animationDelay = `${index * 0.05}s`;
+            });
+        });
+    </script>
+</body>
+</html>

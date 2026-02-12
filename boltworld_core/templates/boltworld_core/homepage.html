@@ -1,0 +1,225 @@
+{%load static%}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Boltworld Admin - Dashboard</title>
+    <link rel='stylesheet' href={%static 'boltworld_core/homepage.css'%}>
+</head>
+<body>
+    <div class="header">
+        <div class="header-left">
+            <div class="logo">
+                <div class="logo-icon">⚙</div>
+                <span>Boltworld Admin</span>
+            </div>
+        </div>
+        <div class="header-right">
+            <div class="user-info">
+                <div class="user-avatar">👤</div>
+                <span id="username">{{ user.username|default:"Admin User" }}</span>
+            </div>
+            <form method="GET" action="{% url 'index' %}" style="display: inline;">
+                {% csrf_token %}
+                <button type="submit" class="logout-btn">Logout</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="welcome-section">
+            <h1>Welcome to Your Dashboard</h1>
+            <p>Manage orders, process PDFs, and streamline your warehouse operations</p>
+        </div>
+
+        <div class="action-cards">
+            <!-- PDF Processing Card -->
+            <div class="card">
+                <div class="card-icon purple">📄</div>
+                <h3>Process PDF Orders</h3>
+                <p>Upload and process PDF files containing order information. The system will automatically extract and organize order data.</p>
+                <button class="card-btn primary" type="button" onclick="toggleUpload()">
+                    <span>📁</span> Browse for PDF
+                </button>
+                
+                {% if file_already_opened %}
+                <div class="error-message" style="background-color: #fff3cd; border-left: 4px solid #ffc107; padding: 16px; margin-bottom: 20px; border-radius: 8px;">
+                    <div style="display: flex; align-items: center; gap: 12px;">
+                        <span style="font-size: 24px;">⚠️</span>
+                        <div>
+                            <strong style="color: #856404; display: block; margin-bottom: 4px;">File Already Open</strong>
+                            <span style="color: #856404;">The PDF file could not be processed because it is currently open in another application. Please close the file and try again.</span>
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
+                
+                <form method="POST" action="{% url 'process_pdf' %}" enctype="multipart/form-data" id="pdfForm">
+                    {% csrf_token %}
+                    <div class="upload-area" id="uploadArea" onclick="document.getElementById('pdfFile').click()">
+                        <div class="upload-icon">📤</div>
+                        <div class="upload-text">Drop PDF file here or click to browse</div>
+                        <div class="upload-subtext">Supported format: PDF (Max 10MB)</div>
+                        <input 
+                            type="file" 
+                            id="pdfFile" 
+                            name="pdf_file" 
+                            class="file-input" 
+                            accept=".pdf" 
+                            required
+                            onchange="handleFileSelect(event)"
+                        >
+                    </div>
+                    
+                    <div class="selected-file" id="selectedFile">
+                        📄 <span id="fileName"></span>
+                    </div>
+                    
+                    <button type="submit" class="submit-btn" id="submitPdfBtn" style="display: none; width: 100%; margin-top: 16px;">
+                        Process PDF
+                    </button>
+                </form>
+
+                <div class="processing-status" id="processingStatus">
+                    <div class="status-item">
+                        <span class="status-icon">📄</span>
+                        <span class="status-text" id="statusFileName">order_123.pdf</span>
+                        <span class="status-badge processing" id="statusBadge">Processing...</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Order Search Card -->
+            <div class="card">
+                <div class="card-icon orange">🔍</div>
+                <h3>Search Order Details</h3>
+                <p>Search and retrieve order information from the server database. View complete order history and details.</p>
+                <button class="card-btn secondary" type="button" onclick="toggleSearch()">
+                    <span>🔍</span> Search Orders
+                </button>
+
+                <div class="search-section" id="searchSection">
+                    <form method="POST" action="" id="searchForm">
+                        {% csrf_token %}
+                        <div class="search-box">
+                            <input 
+                                type="text" 
+                                class="search-input" 
+                                id="searchInput"
+                                name="search_query"
+                                placeholder="Enter order number, customer name, or order ID..."
+                                required
+                            >
+                            <button type="submit" class="search-btn">Search</button>
+                        </div>
+                    </form>
+                    <div class="search-results" id="searchResults">
+                        {% if search_results %}
+                            <div style="text-align: left; width: 100%;">
+                                <strong>Search Results:</strong><br><br>
+                                {% for result in search_results %}
+                                    <div style="padding: 12px; border-bottom: 1px solid #ecf0f1;">
+                                        <strong>Order #{{ result.order_number }}</strong><br>
+                                        Customer: {{ result.customer }}<br>
+                                        Status: {{ result.status }}
+                                    </div>
+                                {% endfor %}
+                            </div>
+                        {% else %}
+                            Enter a search query to find orders
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Toggle upload area
+        function toggleUpload() {
+            const uploadArea = document.getElementById('uploadArea');
+            uploadArea.classList.toggle('active');
+            if (uploadArea.classList.contains('active')) {
+                document.getElementById('processingStatus').classList.remove('active');
+                document.getElementById('selectedFile').classList.remove('show');
+                document.getElementById('submitPdfBtn').style.display = 'none';
+            }
+        }
+
+        // Toggle search section
+        function toggleSearch() {
+            const searchSection = document.getElementById('searchSection');
+            searchSection.classList.toggle('active');
+        }
+
+        // Handle file selection
+        function handleFileSelect(event) {
+            const file = event.target.files[0];
+            if (file && file.type === 'application/pdf') {
+                document.getElementById('fileName').textContent = file.name;
+                document.getElementById('selectedFile').classList.add('show');
+                document.getElementById('submitPdfBtn').style.display = 'block';
+            } else {
+                alert('Please select a valid PDF file');
+                event.target.value = '';
+            }
+        }
+
+        // Drag and drop functionality
+        const uploadArea = document.getElementById('uploadArea');
+        
+        ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+            uploadArea?.addEventListener(eventName, preventDefaults, false);
+        });
+
+        function preventDefaults(e) {
+            e.preventDefault();
+            e.stopPropagation();
+        }
+
+        ['dragenter', 'dragover'].forEach(eventName => {
+            uploadArea?.addEventListener(eventName, () => {
+                uploadArea.classList.add('dragover');
+            }, false);
+        });
+
+        ['dragleave', 'drop'].forEach(eventName => {
+            uploadArea?.addEventListener(eventName, () => {
+                uploadArea.classList.remove('dragover');
+            }, false);
+        });
+
+        uploadArea?.addEventListener('drop', function(e) {
+            const files = e.dataTransfer.files;
+            if (files.length > 0) {
+                const file = files[0];
+                if (file.type === 'application/pdf') {
+                    const fileInput = document.getElementById('pdfFile');
+                    fileInput.files = files;
+                    handleFileSelect({ target: fileInput });
+                } else {
+                    alert('Please drop a valid PDF file');
+                }
+            }
+        }, false);
+
+        // Show processing status on form submit
+        document.getElementById('pdfForm')?.addEventListener('submit', function(e) {
+            // Uncomment this if you want to show processing status before page reload
+            // e.preventDefault();
+            // document.getElementById('uploadArea').classList.remove('active');
+            // document.getElementById('selectedFile').classList.remove('show');
+            // document.getElementById('submitPdfBtn').style.display = 'none';
+            // document.getElementById('processingStatus').classList.add('active');
+            // this.submit();
+        });
+
+        // Prevent click propagation on file input
+        document.getElementById('pdfFile')?.addEventListener('click', function(e) {
+            e.stopPropagation();
+        });
+    </script>
+</body>
+</html>
