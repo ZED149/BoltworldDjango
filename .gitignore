@@ -1,0 +1,16 @@
+.vscode/
+.env
+*.xlsx
+*.sqlite3
+source
+*.txt
+*.spec
+boltworld_automation/__pycache__
+boltworld_automation/migrations
+boltworld_core/__pycache__
+boltworld_core/migrations
+build/
+dist/
+uploads/
+BoltworldDjango/__pycache__
+BoltworldDjango/migrations
